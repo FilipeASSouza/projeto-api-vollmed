@@ -1,38 +1,41 @@
 package med.voll.api.controller;
 
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import jakarta.validation.Valid;
-import med.voll.api.domain.consulta.AgendaDeConsultas;
-import med.voll.api.domain.consulta.DadosAgendamentoConsulta;
-import med.voll.api.domain.consulta.DadosCancelamentoConsulta;
-import med.voll.api.domain.consulta.DadosDetalhamentoConsulta;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+import med.voll.api.domain.consulta.AgendaDeConsultas;
+import med.voll.api.domain.consulta.DadosAgendamentoConsultaDTO;
+import med.voll.api.domain.consulta.DadosCancelamentoDeConsultaDTO;
+import med.voll.api.domain.consulta.DadosDetalhamentoConsultaDTO;
 
 @RestController
-@RequestMapping("consultas")
+@RequestMapping("/consultas")
 @SecurityRequirement(name = "bearer-key")
 public class ConsultaController {
+	
+	@Autowired
+	private AgendaDeConsultas agendamentoDeConsultasService;
+	
+	@PostMapping
+	@Transactional
+	public ResponseEntity agendar(@RequestBody @Valid DadosAgendamentoConsultaDTO dadosDTO) {
+		DadosDetalhamentoConsultaDTO consultaDTO = agendamentoDeConsultasService.agendar(dadosDTO);
+		return ResponseEntity.ok(consultaDTO);
+	}
+	
+	@DeleteMapping
+	@Transactional
+	public ResponseEntity cancelar(@RequestBody @Valid DadosCancelamentoDeConsultaDTO dadosDTO) {
+		agendamentoDeConsultasService.cancelar(dadosDTO);
+		return ResponseEntity.noContent().build();
+	}
 
-    @Autowired
-    private AgendaDeConsultas servicoAgenda;
-
-    @PostMapping
-    @Transactional
-    public ResponseEntity agendar(@RequestBody @Valid DadosAgendamentoConsulta dados) {
-        System.out.println(dados);
-
-        var dto = servicoAgenda.agendarConsulta(dados);
-
-        return ResponseEntity.ok(dto);
-    }
-
-    @DeleteMapping
-    @Transactional
-    public ResponseEntity cancelar(@RequestBody @Valid DadosCancelamentoConsulta dados) {
-        servicoAgenda.cancelar(dados);
-        return ResponseEntity.noContent().build();
-    }
 }

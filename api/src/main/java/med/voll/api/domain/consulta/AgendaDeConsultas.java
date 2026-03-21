@@ -1,81 +1,85 @@
 package med.voll.api.domain.consulta;
 
-import med.voll.api.domain.ValidacoesNegocioException;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import med.voll.api.domain.consulta.validacoes.agendamento.ValidadorAgendamentoDeConsulta;
 import med.voll.api.domain.consulta.validacoes.cancelamento.ValidadorCancelamentoDeConsulta;
 import med.voll.api.domain.medico.Medico;
 import med.voll.api.domain.medico.MedicoRepository;
 import med.voll.api.domain.paciente.PacienteRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
+import med.voll.api.infra.exception.ValidacaoException;
 
 @Service
 public class AgendaDeConsultas {
+	
+	@Autowired
+	private ConsultaRepository consultaRepository;
+	
+	@Autowired
+	private MedicoRepository medicoRepository;
+	
+	@Autowired
+	private PacienteRepository pacienteRepository;
+	
+	@Autowired
+	private List<ValidadorAgendamentoDeConsulta> validadores;
+	
+	@Autowired
+	private List<ValidadorCancelamentoDeConsulta> validadoresCancelamento;
+	
+	public DadosDetalhamentoConsultaDTO agendar(DadosAgendamentoConsultaDTO dadosDTO) throws ValidacaoException {
+		
+		if(!pacienteRepository.existsById(dadosDTO.idPaciente())) {
+			throw new ValidacaoException("Paciente não está cadastrado!");
+		}
+		
+		if(dadosDTO.idMedico() != null && !medicoRepository.existsById(dadosDTO.idMedico())) {
+			throw new ValidacaoException("Medico não está cadastrado!");
+		}
+		
+		validadores.forEach(v -> v.validar(dadosDTO));
+		
+		var medico = escolherMedico(dadosDTO);
+		
+		//.get() pega o objeto de fato que foi carregado
+		var paciente = pacienteRepository.getReferenceById(dadosDTO.idPaciente());
+		var consulta = new Consulta(null, medico, paciente, dadosDTO.data(), null);
+		
+		if(medico == null) {
+			throw new ValidacaoException("Não existe medico disponivel para essa especialidade!");
+		}
+		
+		consultaRepository.save(consulta);
+		
+		return new DadosDetalhamentoConsultaDTO(consulta);
+	}
+	
+	public void cancelar(DadosCancelamentoDeConsultaDTO dadosDTO) throws ValidacaoException {
+		
+		if(!consultaRepository.existsById(dadosDTO.idConsulta())) {
+			throw new ValidacaoException("ID da consulta informado não existe!");
+		}
+		
+		validadoresCancelamento.forEach(v -> v.validar(dadosDTO));
+		
+		var consulta = consultaRepository.getReferenceById(dadosDTO.idConsulta());
+		consulta.cancelar(dadosDTO.motivo());
+	}
 
-    @Autowired
-    private ConsultaRepository consultaRepository;
-
-    @Autowired
-    private MedicoRepository medicoRepository;
-
-    @Autowired
-    private PacienteRepository pacienteRepository;
-
-    @Autowired
-    private List<ValidadorAgendamentoDeConsulta> listaDeValidacoes;
-
-    @Autowired
-    private List<ValidadorCancelamentoDeConsulta> validadoresCancelamento;
-
-    public DadosDetalhamentoConsulta agendarConsulta(DadosAgendamentoConsulta dados){
-
-        if(!pacienteRepository.existsById(dados.idPaciente())){
-            throw new ValidacoesNegocioException("Id do paciente informado não existe!");
-        }
-
-        if( dados.idMedico() != null && !medicoRepository.existsById(dados.idMedico())){
-            throw new ValidacoesNegocioException("Id do medico informado não existe!");
-        }
-
-        listaDeValidacoes.forEach(v -> v.validar(dados));
-
-        var medico = escolherMedicoAleatorio(dados);
-        var paciente = pacienteRepository.getReferenceById(dados.idPaciente());
-
-        if(medico == null){
-            throw new ValidacoesNegocioException("Não existe medico disponivel nesta data!");
-        }
-        var consulta = new Consulta(null, medico, paciente, dados.data(), null);
-
-        consultaRepository.save(consulta);
-
-        return new DadosDetalhamentoConsulta(consulta);
-    }
-
-    private Medico escolherMedicoAleatorio(DadosAgendamentoConsulta dados) {
-
-        if(dados.idMedico() != null){
-            return medicoRepository.getReferenceById(dados.idMedico());
-        }
-
-        if(dados.especialidade() == null){
-            throw new ValidacoesNegocioException("Especialidade é obrigatório quando o médico não for escolhido!");
-        }
-
-        return medicoRepository.escolherMedicoAleatorioLivreNaData(dados.especialidade(), dados.data());
-    }
-
-    public void cancelar(DadosCancelamentoConsulta dados) {
-        if (!consultaRepository.existsById(dados.idConsulta())) {
-            throw new ValidacoesNegocioException("Id da consulta informado não existe!");
-        }
-
-        validadoresCancelamento.forEach(v -> v.validar(dados));
-
-        var consulta = consultaRepository.getReferenceById(dados.idConsulta());
-        consulta.cancelar(dados.motivo());
-    }
+	private Medico escolherMedico(DadosAgendamentoConsultaDTO dadosDTO) {
+		
+		if(dadosDTO.idMedico() != null) {
+			return medicoRepository.getReferenceById(dadosDTO.idMedico());
+		}
+		
+		if(dadosDTO.especialidade() == null) {
+			throw new ValidacaoException("Especialidade é obrigatória quando o médico não for escolhido!");
+		}
+		
+		return medicoRepository.escolherMedicoAleatorioLivreNaData(dadosDTO.especialidade(), dadosDTO.data());
+	}
 
 }

@@ -1,7 +1,5 @@
 package med.voll.api.infra.exception;
 
-import jakarta.persistence.EntityNotFoundException;
-import med.voll.api.domain.ValidacoesNegocioException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,10 +12,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import jakarta.persistence.EntityNotFoundException;
+
 @RestControllerAdvice
 public class TratadorDeErros {
 
-    @ExceptionHandler(EntityNotFoundException.class)
+	@ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity tratarErro404(){
         return ResponseEntity.notFound().build();
     }
@@ -70,8 +70,8 @@ public class TratadorDeErros {
                 .body(ex.getMessage());
     }
 
-    @ExceptionHandler(ValidacoesNegocioException.class)
-    public ResponseEntity tratarErroRegraDeNegocio(ValidacoesNegocioException ex) {
+    @ExceptionHandler(ValidacaoException.class)
+    public ResponseEntity tratarErroRegraDeNegocio(ValidacaoException ex) {
         return ResponseEntity.badRequest().body(ex.getMessage());
     }
 
@@ -86,5 +86,5 @@ public class TratadorDeErros {
             );
         }
     }
-
+	
 }

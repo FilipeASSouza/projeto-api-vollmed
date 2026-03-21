@@ -9,11 +9,15 @@ import org.springframework.stereotype.Service;
 @Service
 public class AutenticacaoService implements UserDetailsService {
 
-    @Autowired
-    private UsuarioRepository repository;
+	@Autowired//anotacao utilizada para fazer a injecao de dependencia
+	private UsuariosRepository repository;
+	
+	//classe sera identificada pelo spring no momento da autenticacao
+	
+	@Override
+	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+		
+		return repository.findByLogin(username);
+	}
 
-    @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        return repository.findByLogin(username);
-    }
 }

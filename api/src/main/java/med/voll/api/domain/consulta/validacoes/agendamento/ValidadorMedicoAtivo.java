@@ -1,26 +1,28 @@
 package med.voll.api.domain.consulta.validacoes.agendamento;
 
-import med.voll.api.domain.ValidacoesNegocioException;
-import med.voll.api.domain.consulta.DadosAgendamentoConsulta;
-import med.voll.api.domain.medico.MedicoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import med.voll.api.domain.consulta.DadosAgendamentoConsultaDTO;
+import med.voll.api.domain.medico.MedicoRepository;
+import med.voll.api.infra.exception.ValidacaoException;
+
 @Component
-public class ValidadorMedicoAtivo implements ValidadorAgendamentoDeConsulta {
+public class ValidadorMedicoAtivo implements ValidadorAgendamentoDeConsulta{
+	
+	@Autowired
+	private MedicoRepository medicoRepository;
+	
+	public void validar(DadosAgendamentoConsultaDTO dadosDTO) {
+		
+		if( dadosDTO.idMedico() == null ) {
+			return;
+		}
+		
+		var medicoEstaAtivo = medicoRepository.findAtivoById(dadosDTO.idMedico());
+		if(!medicoEstaAtivo) {
+			throw new ValidacaoException("Consulta não pode ser agendada com médico inativo!");
+		}
+	}
 
-    @Autowired
-    private MedicoRepository repository;
-
-    public void validar(DadosAgendamentoConsulta dados) {
-
-        if(dados.idMedico() == null){
-            return;
-        }
-
-        var medicoEstaAtivo = repository.findAtivoById(dados.idMedico());
-        if(!medicoEstaAtivo){
-            throw new ValidacoesNegocioException("Consulta não pode ser agendada com médico inativo.");
-        }
-    }
 }
